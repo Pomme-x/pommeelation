@@ -23,11 +23,11 @@ export const friendsPageConfig: FriendsPageConfig = {
 // 友链配置
 export const friendsConfig: FriendLink[] = [
 	{
-		title: "kitty's Blog",
+		title: "枭",
 		imgurl: "/assets/friends/kitty.webp",
 		desc: "二次元，宅女，挺可爱。",
 		siteurl: "https://kitty-xm.github.io",
-		tags: ["Blog", "友邻"],
+		tags: ["朋友"],
 		weight: 10,
 		enabled: true,
 	},
