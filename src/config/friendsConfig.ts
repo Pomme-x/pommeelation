@@ -1,4 +1,5 @@
 import type { FriendLink, FriendsPageConfig } from "../types/friendsConfig";
+import friendsData from "./friends-data.json";
 
 // 可以在src/content/spec/friends.md中编写友链页面下方的自定义内容
 
@@ -21,26 +22,7 @@ export const friendsPageConfig: FriendsPageConfig = {
 };
 
 // 友链配置
-export const friendsConfig: FriendLink[] = [
-	{
-		title: "枭",
-		imgurl: "/assets/friends/kitty.webp",
-		desc: "二次元，宅女，挺可爱。",
-		siteurl: "https://kitty-xm.github.io",
-		tags: ["朋友"],
-		weight: 10,
-		enabled: true,
-	},
-	{
-		title: "听风鸣事",
-		imgurl: "/assets/friends/fryy.jpg",
-		desc: "一个很厉害的师傅。",
-		siteurl: "https://fryy13427.github.io",
-		tags: ["Blog", "大佬"],
-		weight: 9,
-		enabled: true,
-	},
-];
+export const friendsConfig: FriendLink[] = friendsData.friends as FriendLink[];
 
 // 获取启用的友链并进行排序
 export const getEnabledFriends = (): FriendLink[] => {
