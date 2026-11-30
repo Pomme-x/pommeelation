@@ -534,7 +534,7 @@ export const prerender = true;
 				$("friends").innerHTML = friendList.map((f, i) => `<tr>
 					<td><input data-f="title" data-i="${i}" value="${escapeHtml(f.title || "")}" style="width:110px"></td>
 					<td><input data-f="siteurl" data-i="${i}" value="${escapeHtml(f.siteurl || "")}" style="width:190px"></td>
-					<td><input data-f="imgurl" data-i="${i}" value="${escapeHtml(f.imgurl || "")}" style="width:170px"></td>
+					<td style="white-space:nowrap"><input data-f="imgurl" data-i="${i}" value="${escapeHtml(f.imgurl || "")}" style="width:130px"><button class="btn ghost" data-upload="${i}" title="从本地选图上传" style="margin-left:4px">📁</button></td>
 					<td><input data-f="desc" data-i="${i}" value="${escapeHtml(f.desc || "")}" style="width:190px"></td>
 					<td><input data-f="tags" data-i="${i}" value="${escapeHtml((f.tags || []).join(","))}" style="width:110px"></td>
 					<td><input data-f="weight" data-i="${i}" type="number" value="${f.weight || 5}" style="width:64px"></td>
@@ -579,7 +579,44 @@ export const prerender = true;
 				else if (f === "tags") friendList[i].tags = el.value.split(/[,，]/).map((x) => x.trim()).filter(Boolean);
 				else friendList[i][f] = el.value;
 			});
+
+			// 友链头像上传
+			const friendFileInput = document.createElement("input");
+			friendFileInput.type = "file";
+			friendFileInput.accept = "image/*";
+			friendFileInput.style.display = "none";
+			document.body.appendChild(friendFileInput);
+			let uploadTargetIndex = -1;
+
+			friendFileInput.addEventListener("change", async () => {
+				const file = friendFileInput.files && friendFileInput.files[0];
+				friendFileInput.value = "";
+				if (!file || uploadTargetIndex < 0) return;
+				const fd = new FormData();
+				fd.append("file", file);
+				$("friendStatus").textContent = "上传中…";
+				try {
+					const r = await fetch("/api/admin/upload", { method: "POST", body: fd });
+					const d = await r.json();
+					if (d.ok && d.url) {
+						friendList[uploadTargetIndex].imgurl = d.url;
+						renderFriends();
+						$("friendStatus").textContent = "头像已上传，记得点「保存全部」";
+					} else {
+						$("friendStatus").textContent = d.error || "上传失败";
+					}
+				} catch (e) {
+					$("friendStatus").textContent = "上传失败：" + e;
+				}
+			});
+
 			$("friends").addEventListener("click", (e) => {
+				const up = e.target.closest("button[data-upload]");
+				if (up) {
+					uploadTargetIndex = Number(up.dataset.upload);
+					friendFileInput.click();
+					return;
+				}
 				const del = e.target.closest("button[data-del-friend]");
 				if (!del) return;
 				const i = Number(del.dataset.delFriend);
