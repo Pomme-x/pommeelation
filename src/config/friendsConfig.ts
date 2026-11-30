@@ -21,35 +21,7 @@ export const friendsPageConfig: FriendsPageConfig = {
 };
 
 // 友链配置
-export const friendsConfig: FriendLink[] = [
-	{
-		title: "汐月潮 Blog",
-		imgurl: "https://firefly.xiyue-chao.com/favicon/favicon.ico",
-		desc: "本剧场灵感来源，一间同样住在萤火里的博客。",
-		siteurl: "https://firefly.xiyue-chao.com",
-		tags: ["Blog", "友邻"],
-		weight: 10,
-		enabled: true,
-	},
-	{
-		title: "Firefly Docs",
-		imgurl: "https://docs-firefly.cuteleaf.cn/logo.png",
-		desc: "Firefly 主题模板文档",
-		siteurl: "https://docs-firefly.cuteleaf.cn",
-		tags: ["Docs", "主题"],
-		weight: 8,
-		enabled: true,
-	},
-	{
-		title: "Astro",
-		imgurl: "https://avatars.githubusercontent.com/u/44914786?v=4&s=640",
-		desc: "The web framework for content-driven websites.",
-		siteurl: "https://astro.build",
-		tags: ["Framework"],
-		weight: 6,
-		enabled: true,
-	},
-];
+export const friendsConfig: FriendLink[] = [];
 
 // 获取启用的友链并进行排序
 export const getEnabledFriends = (): FriendLink[] => {
