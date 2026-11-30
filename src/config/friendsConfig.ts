@@ -31,6 +31,15 @@ export const friendsConfig: FriendLink[] = [
 		weight: 10,
 		enabled: true,
 	},
+	{
+		title: "听风鸣事",
+		imgurl: "/assets/friends/fryy.jpg",
+		desc: "一个很厉害的师傅。",
+		siteurl: "https://fryy13427.github.io",
+		tags: ["Blog", "大佬"],
+		weight: 9,
+		enabled: true,
+	},
 ];
 
 // 获取启用的友链并进行排序
