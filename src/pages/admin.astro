@@ -104,6 +104,7 @@ export const prerender = true;
 			<div class="tab on" data-tab="posts">文章管理</div>
 			<div class="tab" data-tab="users">用户管理</div>
 			<div class="tab" data-tab="settings">站点设置</div>
+			<div class="tab" data-tab="friends">友链管理</div>
 		</div>
 
 		<main>
@@ -160,6 +161,26 @@ export const prerender = true;
 					<p class="hint">普通成员 6 位密码即可；管理员（你）重置密码时强制 12 位 + 大小写数字符号。</p>
 				</div>
 			</section>
+
+			<section id="sec-friends" style="display:none">
+				<div class="panel">
+					<h2>友链管理 <span id="friendCount" style="color:#8f7ba5;font-weight:400"></span></h2>
+					<div class="row" style="margin-bottom:12px">
+						<button class="btn primary" id="addFriend">＋ 添加友链</button>
+						<button class="btn" id="saveFriends">保存全部</button>
+						<button class="btn ghost" id="reloadFriends">刷新</button>
+						<span class="hint" id="friendStatus"></span>
+					</div>
+					<div style="overflow-x:auto">
+						<table>
+							<thead>
+								<tr><th>名字</th><th>链接</th><th>头像</th><th>描述</th><th>标签（逗号分隔）</th><th>权重</th><th>显示</th><th>操作</th></tr>
+							</thead>
+							<tbody id="friends"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
 		</main>
 
 		<div class="editor-mask" id="editorMask">
@@ -213,7 +234,7 @@ export const prerender = true;
 				t.addEventListener("click", () => {
 					document.querySelectorAll(".tab").forEach((x) => x.classList.remove("on"));
 					t.classList.add("on");
-					for (const id of ["posts", "users", "settings"]) {
+					for (const id of ["posts", "users", "settings", "friends"]) {
 						$("sec-" + id).style.display = t.dataset.tab === id ? "" : "none";
 					}
 				});
@@ -228,12 +249,13 @@ export const prerender = true;
 				$("postsEmpty").style.display = allPosts.length ? "none" : "block";
 				$("posts").innerHTML = allPosts
 					.map((p) => `<tr>
-						<td>${escapeHtml(p.title)}${p.pinned ? ' <span class="tag admin">置顶</span>' : ""}${p.draft ? ' <span class="tag banned">草稿</span>' : ""}</td>
+						<td>${escapeHtml(p.title)}${p.pinned ? ' <span class="tag admin">置顶</span>' : ""}${p.draft ? ' <span class="tag banned">草稿</span>' : ""}${p.locked ? ' <span class="tag banned">🔒 加密</span>' : ""}</td>
 						<td>${escapeHtml(p.published || "—")}</td>
 						<td>${escapeHtml(p.category || "—")}</td>
 						<td>${(p.tags || []).map((t) => '<span class="tag user">' + escapeHtml(t) + "</span>").join(" ")}</td>
 						<td style="white-space:nowrap">
 							<button class="btn" data-edit="${escapeHtml(p.path)}">编辑</button>
+							<button class="btn" data-lock="${escapeHtml(p.path)}">${p.locked ? "取消加密" : "加密"}</button>
 							<button class="btn warn" data-del="${escapeHtml(p.path)}">删除</button>
 						</td>
 					</tr>`)
@@ -243,7 +265,36 @@ export const prerender = true;
 			$("posts").addEventListener("click", async (e) => {
 				const ed = e.target.closest("button[data-edit]");
 				const dl = e.target.closest("button[data-del]");
+				const lk = e.target.closest("button[data-lock]");
 				if (ed) openEditor(ed.dataset.edit);
+				if (lk) {
+					const path = lk.dataset.lock;
+					const post = allPosts.find((x) => x.path === path);
+					if (post && post.locked) {
+						if (!confirm("取消这篇文章的加密？")) return;
+						const r = await fetch("/api/admin/lock", {
+							method: "POST",
+							headers: { "content-type": "application/json" },
+							body: JSON.stringify({ path, password: "" }),
+						});
+						const d = await r.json();
+						if (d.ok) loadPosts();
+						else alert(d.error || "操作失败");
+					} else {
+						const pwd = prompt("给这篇文章设置访问密码（留空取消）：");
+						if (pwd === null) return;
+						if (!pwd.trim()) return;
+						const hint = prompt("密码提示（可留空）：") || "";
+						const r = await fetch("/api/admin/lock", {
+							method: "POST",
+							headers: { "content-type": "application/json" },
+							body: JSON.stringify({ path, password: pwd.trim(), hint }),
+						});
+						const d = await r.json();
+						if (d.ok) loadPosts();
+						else alert(d.error || "操作失败");
+					}
+				}
 				if (dl) {
 					if (!confirm("确定删除这篇文章吗？")) return;
 					const r = await fetch("/api/admin/post?path=" + encodeURIComponent(dl.dataset.del), { method: "DELETE" });
@@ -470,6 +521,74 @@ export const prerender = true;
 				location.replace("/login");
 			});
 
+
+			// ===== 友链管理 =====
+			let friendList = [];
+
+			function renderFriends() {
+				$("friendCount").textContent = "（" + friendList.length + " 个）";
+				if (!friendList.length) {
+					$("friends").innerHTML = '<tr><td colspan="8" style="text-align:center;color:#8f7ba5">还没有友链，点「添加友链」</td></tr>';
+					return;
+				}
+				$("friends").innerHTML = friendList.map((f, i) => `<tr>
+					<td><input data-f="title" data-i="${i}" value="${escapeHtml(f.title || "")}" style="width:110px"></td>
+					<td><input data-f="siteurl" data-i="${i}" value="${escapeHtml(f.siteurl || "")}" style="width:190px"></td>
+					<td><input data-f="imgurl" data-i="${i}" value="${escapeHtml(f.imgurl || "")}" style="width:170px"></td>
+					<td><input data-f="desc" data-i="${i}" value="${escapeHtml(f.desc || "")}" style="width:190px"></td>
+					<td><input data-f="tags" data-i="${i}" value="${escapeHtml((f.tags || []).join(","))}" style="width:110px"></td>
+					<td><input data-f="weight" data-i="${i}" type="number" value="${f.weight || 5}" style="width:64px"></td>
+					<td style="text-align:center"><input data-f="enabled" data-i="${i}" type="checkbox" ${f.enabled !== false ? "checked" : ""}></td>
+					<td><button class="btn warn" data-del-friend="${i}">删除</button></td>
+				</tr>`).join("");
+			}
+
+			async function loadFriends() {
+				const r = await fetch("/api/admin/friends");
+				if (!r.ok) return;
+				const d = await r.json();
+				friendList = d.friends || [];
+				renderFriends();
+			}
+
+			$("friendStatus").textContent = "";
+			$("addFriend").addEventListener("click", () => {
+				friendList.push({ title: "", siteurl: "", imgurl: "", desc: "", tags: [], weight: 5, enabled: true });
+				renderFriends();
+			});
+			$("reloadFriends").addEventListener("click", loadFriends);
+			$("saveFriends").addEventListener("click", async () => {
+				$("friendStatus").textContent = "保存中…";
+				const r = await fetch("/api/admin/friends", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ friends: friendList }),
+				});
+				const d = await r.json();
+				$("friendStatus").textContent = d.ok ? "已保存，等 1~2 分钟重新构建后生效" : d.error || "保存失败";
+				if (d.ok) loadFriends();
+			});
+			$("friends").addEventListener("input", (e) => {
+				const el = e.target.closest("input[data-f]");
+				if (!el) return;
+				const i = Number(el.dataset.i);
+				const f = el.dataset.f;
+				if (!friendList[i]) return;
+				if (f === "enabled") friendList[i].enabled = el.checked;
+				else if (f === "weight") friendList[i].weight = Number(el.value) || 5;
+				else if (f === "tags") friendList[i].tags = el.value.split(/[,，]/).map((x) => x.trim()).filter(Boolean);
+				else friendList[i][f] = el.value;
+			});
+			$("friends").addEventListener("click", (e) => {
+				const del = e.target.closest("button[data-del-friend]");
+				if (!del) return;
+				const i = Number(del.dataset.delFriend);
+				if (!confirm("删除这个友链？记得点「保存全部」")) return;
+				friendList.splice(i, 1);
+				renderFriends();
+			});
+
+			loadFriends();
 			boot();
 		</script>
 	</body>
