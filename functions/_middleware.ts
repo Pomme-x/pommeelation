@@ -15,6 +15,8 @@ const PUBLIC_PREFIXES = [
 	"/gallery/",
 	"/images/",
 	"/pagefind/",
+	"/pio/",
+	"/media/",
 	"/rss",
 	"/atom",
 	"/sitemap",
