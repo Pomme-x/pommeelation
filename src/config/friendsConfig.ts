@@ -21,7 +21,17 @@ export const friendsPageConfig: FriendsPageConfig = {
 };
 
 // 友链配置
-export const friendsConfig: FriendLink[] = [];
+export const friendsConfig: FriendLink[] = [
+	{
+		title: "kitty's Blog",
+		imgurl: "/assets/friends/kitty.webp",
+		desc: "二次元，宅女，挺可爱。",
+		siteurl: "https://kitty-xm.github.io",
+		tags: ["Blog", "友邻"],
+		weight: 10,
+		enabled: true,
+	},
+];
 
 // 获取启用的友链并进行排序
 export const getEnabledFriends = (): FriendLink[] => {
